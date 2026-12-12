@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/alecthomas/kong v1.17.0
-	github.com/forkcloser/go-mdns v0.0.0-20261212062956-b9b318b82291
+	github.com/forkcloser/go-mdns v0.0.0-20261212071204-97ee8d755864
 	github.com/forkcloser/xos v0.1.2
 	github.com/mycophonic/primordium v0.15.1
 	golang.org/x/sys v0.51.0
