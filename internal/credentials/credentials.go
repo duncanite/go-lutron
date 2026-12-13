@@ -85,11 +85,12 @@ type Reservation struct {
 	file *os.File
 }
 
-// Reserve makes dir and, in it, the file the key will be written into:
-// empty and its owner's alone before it holds anything. The caller ends
-// the reservation with Save, or with Discard when no credentials came.
+// Reserve makes dir, by its mode its owner's alone, and, in it, the file
+// the key will be written into: empty and its owner's alone before it
+// holds anything. The caller ends the reservation with Save, or with
+// Discard when no credentials came.
 func Reserve(dir string) (*Reservation, error) {
-	if err := os.MkdirAll(dir, filesystem.DirPermissionsDefault); err != nil {
+	if err := os.MkdirAll(dir, filesystem.DirPermissionsPrivate); err != nil {
 		return nil, fmt.Errorf("making %s: %w", dir, err)
 	}
 
