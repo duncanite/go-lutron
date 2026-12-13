@@ -46,14 +46,21 @@ var errCarriage = errors.New("d\re")
 // named is text of a type of its own, as an identity is.
 type named string
 
-// worded is what prints as text without being any.
+// worded is what prints as text without being any. A pointer to none says
+// that it was asked, which no fault would let a test read.
 type worded struct{ text string }
 
-func (w *worded) String() string { return w.text }
+func (w *worded) String() string {
+	if w == nil {
+		return "asked of nothing"
+	}
+
+	return w.text
+}
 
 // TestPrintfOfWhatHoldsText: text inside a list, a map or a structure is
 // written out as text alone is, and what is nothing at all prints as fmt
-// prints it.
+// prints it, a pointer to nothing with no method of its own called.
 func TestPrintfOfWhatHoldsText(t *testing.T) {
 	t.Parallel()
 

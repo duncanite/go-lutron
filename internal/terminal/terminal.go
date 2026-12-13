@@ -67,18 +67,41 @@ func shown(char rune) bool {
 // through Text: the format is the program's own, and its arguments may be
 // a device's, alone or inside a list, a map or a structure. A number that
 // prints as text, a duration, is text too.
+//
+// An argument that is itself a pointer to nothing, of a type that has
+// String or Error, is written as <nil> and the method is not called: not
+// even one that would have answered for nothing. Such a pointer inside a
+// list, a map or a structure is still fmt's to print, by the method.
 func Printf(out io.Writer, format string, args ...any) {
 	safe := make([]any, 0, len(args))
 
 	for _, arg := range args {
-		if plain(arg) {
+		switch {
+		case plain(arg):
 			safe = append(safe, arg)
-		} else {
+		case nowhere(arg):
+			safe = append(safe, "<nil>")
+		default:
 			safe = append(safe, Text(fmt.Sprint(arg)))
 		}
 	}
 
 	fmt.Fprintf(out, format, safe...)
+}
+
+// nowhere says an argument is a pointer to nothing that prints by a method
+// of its own. fmt would call the method and recover from the fault of
+// reading through the pointer, and a fault recovered from is not one every
+// system's runtime survives.
+func nowhere(arg any) bool {
+	switch arg.(type) {
+	case error, fmt.Stringer:
+		value := reflect.ValueOf(arg)
+
+		return value.Kind() == reflect.Pointer && value.IsNil()
+	default:
+		return false
+	}
 }
 
 // plain says an argument is a number or a truth value and nothing that
