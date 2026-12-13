@@ -31,6 +31,12 @@ const (
 	other    = "19114957"
 )
 
+// hearing is the wait of a search that has a bridge to hear. A bridge that
+// said its records to all less than a second ago answers only once that
+// second is over (RFC 6762 section 6): a search given the second itself
+// hears a bridge just announced in its last milliseconds, or not at all.
+const hearing = "3s"
+
 // ground is this host's loopback addresses, where LEAP's own ports are
 // one bridge's at a time: a test that stands a bridge there holds it.
 //
@@ -216,7 +222,7 @@ func TestSearch(t *testing.T) {
 
 	bridge.Revoke()
 
-	out, status = searching(t, here(&network), "--credentials", dir, "--wait", "1s", "ping")
+	out, status = searching(t, here(&network), "--credentials", dir, "--wait", hearing, "ping")
 	if status != cli.ExitError || !strings.Contains(out, "the bridge "+itself+", found on this network") {
 		t.Errorf("ping under credentials the bridge found takes no more exits %d, saying %q", status, out)
 	}
@@ -270,15 +276,15 @@ func TestSearchPassesOverWhatIsNoBridge(t *testing.T) {
 
 	began := time.Now()
 
-	out, status := searching(t, here(&network), "--credentials", dir, "--wait", "1s", "ping")
+	out, status := searching(t, here(&network), "--credentials", dir, "--wait", hearing, "ping")
 	if status != cli.ExitError || !strings.Contains(out, "the bridge "+other+", found on this network") {
 		t.Fatalf("ping with a pretender alone exits %d, saying %q", status, out)
 	}
 
-	// What never answers is given the wait, of a second, and not all the
-	// time a command has, of thirty.
+	// What never answers is given the wait, and not all the time a
+	// command has, of thirty seconds.
 	if took := time.Since(began); took > wait/3 {
-		t.Errorf("ping with a pretender alone took %s under a wait of a second", took)
+		t.Errorf("ping with a pretender alone took %s under a wait of %s", took, hearing)
 	}
 
 	<-tried
@@ -318,7 +324,7 @@ func TestSearchPassesOverWhatIsNoBridge(t *testing.T) {
 
 	announced(t, &stale, hostname, "SmartBridge", "127.0.0.1", elsewhere)
 
-	out, status = searching(t, here(&stale), "--credentials", dir, "--wait", "1s", "ping")
+	out, status = searching(t, here(&stale), "--credentials", dir, "--wait", hearing, "ping")
 	if status != cli.ExitError || !strings.Contains(out, "the bridge "+itself+", found on this network") ||
 		!strings.Contains(out, "the credentials are not usable") {
 		t.Errorf("ping under revoked credentials, beside an address that never answers, exits %d, saying %q",
