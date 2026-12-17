@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"net"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -136,9 +137,10 @@ func (t *tries) settle(claimed caseta.ID, candidate *caseta.Bridge, err error, u
 
 // open is the bridge at --host, or with none the bridge on this network
 // that takes the credentials: each one that announces itself is tried, at
-// each place it says it is, as soon as it is heard. An announcement is a
-// claim; the credentials are the proof, and a bridge that is not the one
-// paired with refuses them.
+// each address it says it is at, as soon as it is heard, and at its host's
+// name once the search is over, when no address of it was heard. An
+// announcement is a claim; the credentials are the proof, and a bridge
+// that is not the one paired with refuses them.
 //
 // The places are tried side by side, each given the wait to answer: one
 // that does not answer takes none of another's time, and a command with
@@ -158,25 +160,39 @@ func (root *rootCommand) open(ctx context.Context, creds *leap.Credentials) (*ca
 
 	tried := map[string]bool{}
 
-	_, err := root.search(looking, func(bridge caseta.Found) {
-		for _, address := range bridge.Addresses {
-			if tried[address] {
-				continue
+	try := func(bridge caseta.ID, address string) {
+		if tried[address] {
+			return
+		}
+
+		tried[address] = true
+
+		attempts.running.Go(func() {
+			trying, cancel := context.WithTimeout(looking, root.Wait)
+			defer cancel()
+
+			candidate, err := caseta.Open(trying, address, creds)
+			if attempts.settle(bridge, candidate, err, trying.Err() != nil) {
+				found()
 			}
+		})
+	}
 
-			tried[address] = true
-
-			attempts.running.Go(func() {
-				trying, cancel := context.WithTimeout(looking, root.Wait)
-				defer cancel()
-
-				candidate, err := caseta.Open(trying, address, creds)
-				if attempts.settle(bridge.ID, candidate, err, trying.Err() != nil) {
-					found()
-				}
-			})
+	bridges, err := root.search(looking, func(bridge caseta.Found) {
+		for _, address := range bridge.Addresses {
+			// A name is where a bridge is when no address of it is heard,
+			// and the search may yet hear one: the name waits for its end.
+			if _, err := netip.ParseAddrPort(address); err == nil {
+				try(bridge.ID, address)
+			}
 		}
 	})
+
+	for _, bridge := range bridges {
+		for _, address := range bridge.Addresses {
+			try(bridge.ID, address)
+		}
+	}
 
 	attempts.running.Wait()
 

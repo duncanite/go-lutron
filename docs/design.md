@@ -121,7 +121,10 @@ and what was not tried.
   them: what a bridge answered, over an address that never did, since a silence says
   nothing of credentials a bridge takes no more. The addresses are tried side by side, since a host announces addresses that do
   not all reach it, and one that never answers is not to take the time of one that
-  does. `--wait` is how long bridges are heard for, and how long each address is given
+  does. A bridge heard with no address is tried at its host's name only once the
+  search is over and still has none: until then the search is asking for its addresses,
+  and the name is the system's resolver's to find, which not every system does for a
+  name ending in `.local`. `--wait` is how long bridges are heard for, and how long each address is given
   to answer: a command ends as soon as a bridge is opened, and within twice `--wait`
   when none is, however many announce themselves. The credentials hold no bridge's
   serial, so the command does not check `Bridge.ID` against anything: where one root
