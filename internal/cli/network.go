@@ -12,7 +12,7 @@ import (
 	"sync"
 	"text/tabwriter"
 
-	mdns "github.com/forkcloser/go-mdns"
+	mdns "go.farcloser.world/mdns"
 
 	"github.com/duncanite/go-lutron/caseta"
 	"github.com/duncanite/go-lutron/internal/terminal"

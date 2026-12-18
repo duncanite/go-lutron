@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forkcloser/xos"
+	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-lutron/internal/credentials"
 )

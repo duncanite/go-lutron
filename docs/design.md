@@ -113,7 +113,7 @@ and what was not tried.
   LEAP's port. A host has several, and which one reaches the bridge depends on where
   the caller stands, which this module does not know: it does not pick.
 - **The command searches, and the credentials choose.** The command has the program's
-  Multicast DNS, [go-mdns](https://github.com/forkcloser/go-mdns), which a lint rule keeps
+  Multicast DNS, [go-mdns](https://github.com/corecloser/go-mdns), which a lint rule keeps
   to `internal/cli`, and lends it to `Find`. With no `--host`, a command tries each
   bridge that announces itself, at each address it gives, as soon as it is heard, and
   speaks to the first that takes the credentials: what refuses them, or does not speak

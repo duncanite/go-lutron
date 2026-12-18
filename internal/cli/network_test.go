@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	mdns "github.com/forkcloser/go-mdns"
-	"github.com/forkcloser/go-mdns/mdnstest"
-	"github.com/forkcloser/go-mdns/transport"
+	mdns "go.farcloser.world/mdns"
+	"go.farcloser.world/mdns/mdnstest"
+	"go.farcloser.world/mdns/transport"
 
 	"github.com/duncanite/go-lutron/internal/cli"
 	"github.com/duncanite/go-lutron/leap"

@@ -19,8 +19,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/forkcloser/xos"
 	"github.com/mycophonic/primordium/filesystem"
+	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-lutron/leap"
 )

@@ -16,9 +16,9 @@ golangci:
             # library alone.
             allow:
               - github.com/mycophonic/primordium
-              - github.com/forkcloser/xos
+              - go.farcloser.world/xos
               - github.com/alecthomas/kong
-              - github.com/forkcloser/go-mdns
+              - go.farcloser.world/mdns
               # The key's access list on Windows, where a file's mode does
               # not say who may read it.
               - golang.org/x/sys/windows
@@ -29,7 +29,7 @@ golangci:
             files:
               - "!**/internal/cli/*.go"
             deny:
-              - pkg: github.com/forkcloser/go-mdns
+              - pkg: go.farcloser.world/mdns
                 desc: the library opens no socket to search; it is lent a Browser
       forbidigo:
         forbid:
@@ -38,7 +38,7 @@ golangci:
           # write goes through primordium's atomic WriteFile, but for the
           # key, written through a handle xos opened and renamed by xos.
           - pattern: '^os\.(Open|OpenFile|Create|CreateTemp|ReadFile|WriteFile|ReadDir|Rename|Stat)$'
-            msg: "open files through github.com/forkcloser/xos, write them through primordium's filesystem.WriteFile"
+            msg: "open files through go.farcloser.world/xos, write them through primordium's filesystem.WriteFile"
       wrapcheck:
         # The module's own packages wrap every error with its context at
         # the call that failed; a caller re-wrapping each one would say
