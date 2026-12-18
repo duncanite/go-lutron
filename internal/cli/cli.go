@@ -18,8 +18,8 @@ import (
 	"unicode/utf16"
 
 	"github.com/alecthomas/kong"
-	"github.com/forkcloser/go-mdns/transport"
-	"github.com/forkcloser/xos"
+	"go.farcloser.world/mdns/transport"
+	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-lutron/caseta"
 	"github.com/duncanite/go-lutron/internal/credentials"

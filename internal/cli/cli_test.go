@@ -13,8 +13,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/forkcloser/xos"
 	"github.com/mycophonic/primordium/filesystem"
+	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-lutron/internal/cli"
 	"github.com/duncanite/go-lutron/leap"

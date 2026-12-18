@@ -5,7 +5,7 @@ package cli_test
 import (
 	"testing"
 
-	"github.com/forkcloser/xos"
+	"go.farcloser.world/xos"
 )
 
 // ownerOnly fails the test unless the file is readable by its owner
