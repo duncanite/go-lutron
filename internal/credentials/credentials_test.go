@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mycophonic/primordium/filesystem"
+	"go.farcloser.world/filesystem"
 	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-lutron/internal/credentials"

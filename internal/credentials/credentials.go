@@ -19,7 +19,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mycophonic/primordium/filesystem"
+	"go.farcloser.world/filesystem"
 	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-lutron/leap"
@@ -35,6 +35,11 @@ const (
 	// takes the key's name.
 	reservedSuffix = ".new"
 	keyPermissions = 0o600
+
+	// The other modes, before the umask: a directory that is its owner's
+	// alone, and in it a file whoever enters may read.
+	dirPermissions    = 0o700
+	publicPermissions = 0o644
 )
 
 // The errors, to test with errors.Is.
@@ -90,7 +95,7 @@ type Reservation struct {
 // holds anything. The caller ends the reservation with Save, or with
 // Discard when no credentials came.
 func Reserve(dir string) (*Reservation, error) {
-	if err := os.MkdirAll(dir, filesystem.DirPermissionsPrivate); err != nil {
+	if err := os.MkdirAll(dir, dirPermissions); err != nil {
 		return nil, fmt.Errorf("making %s: %w", dir, err)
 	}
 
@@ -128,7 +133,7 @@ func (r *Reservation) Save(credentials *leap.Credentials) error {
 		CertificateFile: credentials.Certificate, RootFile: credentials.Root,
 	} {
 		path := filepath.Join(r.dir, name)
-		if err := filesystem.WriteFile(path, data, filesystem.FilePermissionsDefault); err != nil {
+		if err := filesystem.WriteFile(path, data, publicPermissions); err != nil {
 			return fmt.Errorf("writing %s: %w", path, err)
 		}
 	}

@@ -16,6 +16,7 @@ golangci:
             # library alone.
             allow:
               - github.com/mycophonic/primordium
+              - go.farcloser.world/filesystem
               - go.farcloser.world/xos
               - github.com/alecthomas/kong
               - go.farcloser.world/mdns
@@ -35,10 +36,10 @@ golangci:
         forbid:
           # A file is opened, read, listed or stat'ed through xos, whose
           # handles let another process rename or remove it on Windows; a
-          # write goes through primordium's atomic WriteFile, but for the
+          # write goes through filesystem's atomic WriteFile, but for the
           # key, written through a handle xos opened and renamed by xos.
           - pattern: '^os\.(Open|OpenFile|Create|CreateTemp|ReadFile|WriteFile|ReadDir|Rename|Stat)$'
-            msg: "open files through go.farcloser.world/xos, write them through primordium's filesystem.WriteFile"
+            msg: "open files through go.farcloser.world/xos, write them through go.farcloser.world/filesystem's WriteFile"
       wrapcheck:
         # The module's own packages wrap every error with its context at
         # the call that failed; a caller re-wrapping each one would say
