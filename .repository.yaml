@@ -1,0 +1,12 @@
+description: "A Go library and command for a Lutron Caseta bridge over LEAP on the LAN: devices, zone levels, scenes, commands, and the events of zones and Pico remotes"
+topics:
+  - caseta
+  - cli
+  - go
+  - golang
+  - home-automation
+  - leap
+  - lighting
+  - local-control
+  - lutron
+  - smart-home
