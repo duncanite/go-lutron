@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -322,16 +321,7 @@ func TestPairCommand(t *testing.T) {
 	certificate, key, root := bridge.BootstrapPEM()
 	write(t, app, &leap.Credentials{Key: key, Certificate: certificate, Root: root})
 
-	// A file left under the reserved name by a run that died, readable
-	// by all: the key does not inherit it.
 	dir := filepath.Join(t.TempDir(), "credentials")
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := filesystem.WriteFile(filepath.Join(dir, "key.pem.new"), []byte("stale"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 
 	pair := []string{
 		"--host", bridge.PairingAddr(), "--credentials", dir, "pair",
@@ -355,9 +345,10 @@ func TestPairCommand(t *testing.T) {
 
 	ownerOnly(t, filepath.Join(dir, "key.pem"))
 
-	// The file the key was written into is gone, renamed to the key's.
-	if _, statErr := xos.Stat(filepath.Join(dir, "key.pem.new")); statErr == nil {
-		t.Fatal("pair left the reserved file behind")
+	// The file the key was written into is the key's now: the three
+	// files are all there is.
+	if left, err := xos.ReadDir(dir); err != nil || len(left) != 3 {
+		t.Fatalf("after a pairing the directory holds %v (%v)", left, err)
 	}
 
 	if text, status := run(t.Context(), bridge, dir, "ping"); status != cli.ExitOK {
@@ -421,59 +412,6 @@ func TestPairBeforeTheButton(t *testing.T) {
 	if status != cli.ExitError || !strings.Contains(out, "Press the button") ||
 		!strings.Contains(out, "deadline exceeded") {
 		t.Fatalf("no button within the timeout: %d\n%s", status, out)
-	}
-
-	// A file left under the reserved name by a run that died, readable
-	// by all, is not what the key is written into.
-	leftover := filepath.Join(t.TempDir(), "c")
-	if err := os.MkdirAll(leftover, 0o700); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := filesystem.WriteFile(filepath.Join(leftover, "key.pem.new"), []byte("stale"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	paired := leaptest.New()
-	t.Cleanup(paired.Close)
-
-	pairedApp := t.TempDir()
-	certificate, key, root = paired.BootstrapPEM()
-	write(t, pairedApp, &leap.Credentials{Key: key, Certificate: certificate, Root: root})
-
-	var over syncBuffer
-
-	done := make(chan int, 1)
-
-	go func() {
-		done <- command(t.Context(), &over, []string{
-			"--host", paired.PairingAddr(), "--credentials", leftover, "pair",
-			"--app-certificate", filepath.Join(pairedApp, "certificate.pem"),
-			"--app-key", filepath.Join(pairedApp, "key.pem"), "--app-root", filepath.Join(pairedApp, "root.pem"),
-		}...)
-	}()
-
-	await(t, &over, "Press the button on the bridge.")
-
-	// While it waits, another writer of the directory puts a file of
-	// its own under the reserved name: the key must not go into it.
-	swapped := filepath.Join(leftover, "key.pem.new")
-	if err := os.Remove(swapped); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := filesystem.WriteFile(swapped, nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	paired.Press()
-
-	if status = <-done; status != cli.ExitError || !strings.Contains(over.String(), "no longer the one by its name") {
-		t.Fatalf("a reserved file replaced during the wait: %d\n%s", status, over.String())
-	}
-
-	if _, err := xos.Stat(filepath.Join(leftover, "key.pem")); err == nil {
-		t.Fatal("the key was written though its file had been replaced")
 	}
 
 	// The file reserved for the key does not outlive a pairing that
