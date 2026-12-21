@@ -186,7 +186,7 @@ and what was not tried.
 - **Credentials are files, the key private, the directory named.** `pair` writes the key,
   the certificate and the root into a directory, the key readable by its owner alone
   (its mode, and on Windows, where a mode does not say who may read a file, an access
-  list of the current user alone),
+  list of the current user alone, which filesystem gives a file made with such a mode),
   and refuses to overwrite a pairing unless told to. The directory has no default, so a
   private key never lands in whatever directory the command was run from, and `pair`
   makes it before asking for the button: a pairing granted and not written is lost.

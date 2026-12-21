@@ -42,7 +42,7 @@ func TestPairReservesBeforeTheButton(t *testing.T) {
 		"--app-certificate", filepath.Join(app, "certificate.pem"),
 		"--app-key", filepath.Join(app, "key.pem"), "--app-root", filepath.Join(app, "root.pem"),
 	}...)
-	if status != cli.ExitError || !strings.Contains(out.String(), "key.pem.new") ||
+	if status != cli.ExitError || !strings.Contains(out.String(), "key.pem") ||
 		strings.Contains(out.String(), "Press the button") {
 		t.Fatalf("a directory the key's file cannot be made in: %d\n%s", status, out.String())
 	}

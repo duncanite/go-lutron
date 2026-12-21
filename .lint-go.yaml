@@ -20,8 +20,8 @@ golangci:
               - go.farcloser.world/xos
               - github.com/alecthomas/kong
               - go.farcloser.world/mdns
-              # The key's access list on Windows, where a file's mode does
-              # not say who may read it.
+              # For the command's tests on Windows, to read the access list
+              # of the key's file: its mode does not say who may read it.
               - golang.org/x/sys/windows
           search:
             # mDNS is the command's: its port is one to a host and belongs
