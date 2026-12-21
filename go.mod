@@ -6,7 +6,7 @@ require (
 	github.com/alecthomas/kong v1.17.0
 	github.com/mycophonic/primordium v0.15.2-0.20261221000205-b3d3a187903b
 	go.farcloser.world/filesystem v0.0.0-20261220233710-6ae5b8e6dd73
-	go.farcloser.world/mdns v0.0.0-20261219205612-c6ac7a8cc43c
+	go.farcloser.world/mdns v0.0.0-20261221050207-3e6b8accb2d1
 	go.farcloser.world/xhttp v0.0.0-20261221030407-d9c8c6059fad
 	go.farcloser.world/xos v1.0.0-rc.1.0.20261219211101-e1e11aa9e593
 	golang.org/x/sys v0.51.0
