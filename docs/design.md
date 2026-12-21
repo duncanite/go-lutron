@@ -13,8 +13,9 @@ and what was not tried.
   carries it, so one connection serves several goroutines; `Pages` asks for an answer
   that comes in pages, to its end; `Subscribe` keeps its tag for the events that follow;
   `Unsolicited` takes what no request asked for. `Pair` is the
-  exchange on the pairing port, and `TLSConfig` turns what it gave into what `Dial`
-  needs. Standard library only.
+  exchange on the pairing port, and `Dialer` turns what it gave into what `Dial`
+  connects by: a dialer of `go.farcloser.world/xhttp`, which knows the bridge by the
+  root alone and tells it no name. The standard library beside it, and nothing else.
 - `leap/leaptest`: a bridge for tests. Both TLS ports under authorities made for the
   test, on ports of the system's choosing or on LEAP's own, the pairing behind a button,
   LEAP over a table of resources, with commands recorded, events emitted on demand, and
@@ -81,6 +82,14 @@ and what was not tried.
   handshake, at its first read; a bridge that hung up with no alert, or one whose alert
   a reset of the connection overtook, which Windows then discards unread, reads as
   lost: nothing sets it apart from a connection that failed.
+- **A bridge is known by its root, and told no name.** `leap.Dialer` is xhttp's dialer
+  under `Unnamed`: what is verified is the bridge's chain to the root pairing gave, its
+  dates and a server's use, and no server name is sent, since a bridge asked for by name
+  presents another certificate (`docs/protocol.md`, 2026-11-15). Its levels are
+  `Legacy` and `AnyKeys`: the Caséta pairing root's key is RSA of 2048 bits, as is the
+  key a client makes at pairing, and which TLS version a bridge speaks is not recorded.
+  A connection ends no later than the client's certificate does, which is xhttp's rule:
+  it is then lost, and a dial under that certificate is `ErrCredentials`.
 - **A bridge is its serial.** `Bridge.ID` is the serial number the bridge gives in its
   own entry, the first of its devices, read when the bridge is opened: the same
   whatever its address. A bridge says it on the network too, in its host's name, and

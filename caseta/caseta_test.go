@@ -3,6 +3,7 @@ package caseta_test
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -980,8 +981,7 @@ func TestABridgeThatRefuses(t *testing.T) {
 }
 
 // TestNoServerName: a bridge reached by a name is sent no server name: one
-// that is answers with a certificate its root does not sign, which the
-// credentials refuse.
+// that is answers with a certificate its root does not sign.
 func TestNoServerName(t *testing.T) {
 	t.Parallel()
 
@@ -1000,35 +1000,30 @@ func TestNoServerName(t *testing.T) {
 
 	_ = named.Close()
 
-	// Whatever the configuration names, too.
-	naming, err := leap.TLSConfig(credentials)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	naming.ServerName = "a-name.test"
-
-	conn, err := leap.Dial(t.Context(), fake.Addr(), naming)
-	if err != nil || len(fake.Named()) != 0 {
-		t.Fatalf("Dial under a configuration that names a server = %v; the bridge was asked for %v", err, fake.Named())
-	}
-
-	_ = conn.Close()
-
 	if _, err = leap.Dial(t.Context(), fake.Addr(), nil); !errors.Is(err, leap.ErrCredentials) {
-		t.Fatalf("Dial under no configuration = %v, want ErrCredentials", err)
+		t.Fatalf("Dial by no dialer = %v, want ErrCredentials", err)
 	}
 
 	// What a client that sends the name meets.
-	config, err := leap.TLSConfig(credentials)
+	identity, err := tls.X509KeyPair(credentials.Certificate, credentials.Key)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	config.ServerName = "localhost"
+	roots := x509.NewCertPool()
+	roots.AppendCertsFromPEM(credentials.Root)
 
-	_, err = (&tls.Dialer{Config: config}).DialContext(t.Context(), "tcp", fake.Addr())
-	if !errors.Is(err, caseta.ErrCredentials) || len(fake.Named()) != 1 {
+	naming := &tls.Dialer{Config: &tls.Config{
+		MinVersion:   tls.VersionTLS12,
+		Certificates: []tls.Certificate{identity},
+		RootCAs:      roots,
+		// The name the fake's other certificate bears, which leaves the
+		// root to refuse it.
+		ServerName: "placeholder",
+	}}
+
+	_, err = naming.DialContext(t.Context(), "tcp", fake.Addr())
+	if _, unsigned := errors.AsType[x509.UnknownAuthorityError](err); !unsigned || len(fake.Named()) != 1 {
 		t.Fatalf("a dial that names the bridge = %v; the bridge was asked for %v", err, fake.Named())
 	}
 }

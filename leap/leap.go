@@ -27,6 +27,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"go.farcloser.world/xhttp"
 )
 
 // The ports a bridge listens on.
@@ -150,11 +152,10 @@ type Conn struct {
 	done        chan struct{}
 }
 
-// Dial connects to the bridge at addr, host and port, under config, and
-// returns the connection. TLSConfig makes the config from what pairing
-// gave.
-func Dial(ctx context.Context, addr string, config *tls.Config) (*Conn, error) {
-	conn, err := DialTLS(ctx, addr, config)
+// Dial connects to the bridge at addr, host and port, by dialer, and
+// returns the connection. Dialer makes the dialer from what pairing gave.
+func Dial(ctx context.Context, addr string, dialer *xhttp.Dialer) (*Conn, error) {
+	conn, err := DialTLS(ctx, addr, dialer)
 	if err != nil {
 		return nil, err
 	}
@@ -163,39 +164,26 @@ func Dial(ctx context.Context, addr string, config *tls.Config) (*Conn, error) {
 }
 
 // DialTLS makes a TLS connection to one of a bridge's ports, LEAP's or
-// the pairing port, under config, and returns it once the handshake is
-// done.
-//
-// No server name is sent, whatever the host in addr and whatever config
-// names: a bridge's certificate names no host, and a bridge asked for one
-// by name answers with another certificate, which its root does not sign.
-// So config has to verify the bridge by itself, as TLSConfig's does: one
-// that leaves the check of a name to crypto/tls is refused by it.
-func DialTLS(ctx context.Context, addr string, config *tls.Config) (net.Conn, error) {
-	if config == nil {
-		return nil, fmt.Errorf("%w: no TLS configuration for %s", ErrCredentials, addr)
+// the pairing port, by dialer, and returns it once the handshake is
+// done. A bridge whose certificate the dialer does not verify is
+// ErrCredentials, and so is a certificate of the client's that has ended.
+func DialTLS(ctx context.Context, addr string, dialer *xhttp.Dialer) (net.Conn, error) {
+	if dialer == nil {
+		return nil, fmt.Errorf("%w: no dialer for %s", ErrCredentials, addr)
 	}
 
-	var dialer net.Dialer
-
-	raw, err := dialer.DialContext(ctx, "tcp", addr)
+	conn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
-		return nil, fmt.Errorf("connecting to the bridge at %s: %w", addr, err)
-	}
-
-	// tls.Dialer would fill the name in from addr: the handshake is done
-	// here, over a connection made without it.
-	unnamed := config.Clone()
-	unnamed.ServerName = ""
-
-	secured := tls.Client(raw, unnamed)
-	if err = secured.HandshakeContext(ctx); err != nil {
-		_ = raw.Close()
+		if _, unverified := errors.AsType[*tls.CertificateVerificationError](err); unverified {
+			err = fmt.Errorf("%w: the bridge's certificate: %w", ErrCredentials, err)
+		} else if errors.Is(err, xhttp.ErrExpired) {
+			err = fmt.Errorf("%w: the client's certificate: %w", ErrCredentials, err)
+		}
 
 		return nil, fmt.Errorf("connecting to the bridge at %s: %w", addr, err)
 	}
 
-	return secured, nil
+	return conn, nil
 }
 
 // New speaks LEAP over a connection already made, and owns it from here:

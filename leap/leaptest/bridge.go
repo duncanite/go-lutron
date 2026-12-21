@@ -25,6 +25,8 @@ import (
 	"sync"
 	"time"
 
+	"go.farcloser.world/xhttp"
+
 	"github.com/duncanite/go-lutron/leap"
 )
 
@@ -123,7 +125,6 @@ func (c *client) send(message *leap.Message) {
 type Bridge struct {
 	authority *authority
 	bootstrap *authority
-	app       tls.Certificate
 	appPEM    [2][]byte
 	// address is the LEAP port's, kept so that a bridge that was away
 	// comes back where it was.
@@ -182,7 +183,7 @@ func start(leapAt, pairingAt string) (*Bridge, error) {
 		resources: map[string]resource{},
 	}
 	bridge.signer = bridge.authority
-	bridge.app, bridge.appPEM = bridge.bootstrap.issuePEM("the app", x509.ExtKeyUsageClientAuth)
+	_, bridge.appPEM = bridge.bootstrap.issuePEM("the app", x509.ExtKeyUsageClientAuth)
 
 	served := bridge.authority.issue("bridge", x509.ExtKeyUsageServerAuth)
 	placeholder := newAuthority("a bridge asked for by name").issue("placeholder", x509.ExtKeyUsageServerAuth)
@@ -250,15 +251,17 @@ func (b *Bridge) Addr() string { return b.address }
 // PairingAddr is the pairing port's address, host and port.
 func (b *Bridge) PairingAddr() string { return b.pairing.Addr().String() }
 
-// Bootstrap is the TLS configuration the pairing port takes: the
-// identity a real bridge expects of Lutron's app, here the test's own.
-func (b *Bridge) Bootstrap() *tls.Config {
-	return &tls.Config{
-		MinVersion:   tls.VersionTLS12,
-		Certificates: []tls.Certificate{b.app},
-		RootCAs:      b.bootstrap.pool(),
-		ServerName:   "bridge",
+// Bootstrap is the dialer the pairing port takes: under the identity a
+// real bridge expects of Lutron's app, here the test's own.
+func (b *Bridge) Bootstrap() *xhttp.Dialer {
+	certificate, key, root := b.BootstrapPEM()
+
+	dialer, err := leap.Dialer(&leap.Credentials{Key: key, Certificate: certificate, Root: root})
+	if err != nil {
+		panic(err)
 	}
+
+	return dialer
 }
 
 // BootstrapPEM is the identity Bootstrap carries, as the three PEM blocks
