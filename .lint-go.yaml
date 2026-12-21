@@ -13,8 +13,9 @@ golangci:
             # for its process and its atomic writes, the CLI framework,
             # xos for reading files, and the mDNS library, which the rule
             # below keeps to the command. The library is the standard
-            # library alone.
+            # library and xhttp, whose dialer makes its TLS connections.
             allow:
+              - go.farcloser.world/xhttp
               - github.com/mycophonic/primordium
               - go.farcloser.world/filesystem
               - go.farcloser.world/xos

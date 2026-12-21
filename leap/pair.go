@@ -16,6 +16,8 @@ import (
 	"net"
 	"slices"
 	"strings"
+
+	"go.farcloser.world/xhttp"
 )
 
 // The errors pairing and the credentials hand back.
@@ -24,8 +26,8 @@ var (
 	// exchange is known to go.
 	ErrPairing = errors.New("pairing with the bridge failed")
 	// ErrCredentials: the key, the certificate or the root is not PEM
-	// of the kind expected, or the bridge's certificate does not chain
-	// to the root.
+	// of the kind expected, the certificate has ended, or the bridge's
+	// certificate does not chain to the root.
 	ErrCredentials = errors.New("the credentials are not usable")
 )
 
@@ -45,7 +47,7 @@ var (
 // a certificate and key issued to "Caseta Application" by Lutron, and
 // the root that port's certificate chains to. Each call returns its own
 // copy. The key is published, and its certificate names a server's use
-// too: under TLSConfig of it, whoever holds the key passes for a pairing
+// too: under Dialer of it, whoever holds the key passes for a pairing
 // port. The button on the bridge and the network guard a pairing, not
 // this check. A RadioRA 3 or HomeWorks processor's pairing port chains
 // to another root, which is not here.
@@ -206,7 +208,7 @@ func Pair(ctx context.Context, conn net.Conn, name string, ready func()) (*Crede
 		Root:        []byte(result.RootCertificate),
 	}
 
-	if _, err = TLSConfig(credentials); err != nil {
+	if _, err = Dialer(credentials); err != nil {
 		return nil, fmt.Errorf("%w: what the bridge signed: %w", ErrPairing, err)
 	}
 
@@ -242,12 +244,17 @@ func pairingCause(ctx context.Context, err error) error {
 	return err
 }
 
-// TLSConfig is the TLS configuration for Dial from what pairing gave:
-// the client's certificate, and the bridge's certificate verified against
-// the root. The bridge's certificate names no host a client could check,
-// so the verification is its chain to the root and its use: a server's,
-// since the same root signs every paired client.
-func TLSConfig(credentials *Credentials) (*tls.Config, error) {
+// Dialer makes the TLS connections to a bridge's ports, LEAP's and the
+// pairing port, under credentials: what pairing gave, or an identity to
+// pair under, such as CasetaApp. It presents the client's certificate and
+// knows the bridge by the root alone: by its chain to it and by its use,
+// a server's, since the same root signs every paired client.
+//
+// The bridge is told no name, whatever the host it is dialed at: its
+// certificate names no host a client could check, and a bridge asked for
+// one by name answers with another certificate, which its root does not
+// sign.
+func Dialer(credentials *Credentials) (*xhttp.Dialer, error) {
 	certificate, err := tls.X509KeyPair(credentials.Certificate, credentials.Key)
 	if err != nil {
 		return nil, fmt.Errorf("%w: the key and certificate: %w", ErrCredentials, err)
@@ -258,39 +265,13 @@ func TLSConfig(credentials *Credentials) (*tls.Config, error) {
 		return nil, fmt.Errorf("%w: the root holds no certificate", ErrCredentials)
 	}
 
-	return &tls.Config{
-		MinVersion:   tls.VersionTLS12,
-		Certificates: []tls.Certificate{certificate},
-		// The name cannot be checked; VerifyConnection checks the chain.
-		InsecureSkipVerify: true, // #nosec G402 -- VerifyConnection below verifies the chain to the pairing's root
-		VerifyConnection: func(state tls.ConnectionState) error {
-			return verifyChain(state.PeerCertificates, roots)
-		},
-	}, nil
-}
-
-// verifyChain verifies the leaf against roots, with the rest of what the
-// peer presented as intermediates, and no host name.
-func verifyChain(presented []*x509.Certificate, roots *x509.CertPool) error {
-	if len(presented) == 0 {
-		return fmt.Errorf("%w: the bridge presented no certificate", ErrCredentials)
-	}
-
-	intermediates := x509.NewCertPool()
-	for _, certificate := range presented[1:] {
-		intermediates.AddCert(certificate)
-	}
-
-	// The root signs the clients too: the usage is what tells the bridge's
-	// certificate from a paired client's.
-	_, err := presented[0].Verify(x509.VerifyOptions{
-		Roots:         roots,
-		Intermediates: intermediates,
-		KeyUsages:     []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-	})
-	if err != nil {
-		return fmt.Errorf("%w: the bridge's certificate: %w", ErrCredentials, err)
-	}
-
-	return nil
+	return xhttp.NewDialer(xhttp.Config{
+		// The pairing root's key is RSA of 2048 bits, and no bridge is
+		// recorded speaking TLS 1.3: nothing stricter is known to connect.
+		TLS:          xhttp.Legacy,
+		Certificates: xhttp.AnyKeys,
+		Roots:        roots,
+		Unnamed:      true,
+		Identity:     func() (*tls.Certificate, error) { return &certificate, nil },
+	}), nil
 }

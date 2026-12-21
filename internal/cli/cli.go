@@ -7,7 +7,6 @@ package cli
 
 import (
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +18,7 @@ import (
 
 	"github.com/alecthomas/kong"
 	"go.farcloser.world/mdns/transport"
+	"go.farcloser.world/xhttp"
 	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-lutron/caseta"
@@ -259,7 +259,7 @@ func (cmd *pairCommand) Run(ctx context.Context, root *rootCommand) error {
 		}
 	}
 
-	config, err := cmd.identity()
+	dialer, err := cmd.identity()
 	if err != nil {
 		return err
 	}
@@ -282,7 +282,7 @@ func (cmd *pairCommand) Run(ctx context.Context, root *rootCommand) error {
 		return err
 	}
 
-	conn, err := leap.DialTLS(ctx, host, config)
+	conn, err := leap.DialTLS(ctx, host, dialer)
 	if err != nil {
 		return fmt.Errorf("the pairing port: %w", err)
 	}
@@ -303,18 +303,16 @@ func (cmd *pairCommand) Run(ctx context.Context, root *rootCommand) error {
 	return nil
 }
 
-// identity is the TLS configuration the pairing port takes: the Caséta
-// app's, or another from the three files, all of them or none. The
-// port's certificate names no host, so its chain to the root is what is
-// verified.
-func (cmd *pairCommand) identity() (*tls.Config, error) {
+// identity is the dialer the pairing port takes: under the Caséta app's
+// identity, or another from the three files, all of them or none.
+func (cmd *pairCommand) identity() (*xhttp.Dialer, error) {
 	if cmd.AppCertificate == "" && cmd.AppKey == "" && cmd.AppRoot == "" {
-		config, err := leap.TLSConfig(leap.CasetaApp())
+		dialer, err := leap.Dialer(leap.CasetaApp())
 		if err != nil {
 			return nil, fmt.Errorf("the Caséta app's identity: %w", err)
 		}
 
-		return config, nil
+		return dialer, nil
 	}
 
 	if cmd.AppCertificate == "" || cmd.AppKey == "" || cmd.AppRoot == "" {
@@ -336,12 +334,12 @@ func (cmd *pairCommand) identity() (*tls.Config, error) {
 		return nil, fmt.Errorf("reading the app's root: %w", err)
 	}
 
-	config, err := leap.TLSConfig(&leap.Credentials{Key: key, Certificate: certificate, Root: root})
+	dialer, err := leap.Dialer(&leap.Credentials{Key: key, Certificate: certificate, Root: root})
 	if err != nil {
 		return nil, fmt.Errorf("the app's identity: %w", err)
 	}
 
-	return config, nil
+	return dialer, nil
 }
 
 func (*pingCommand) Run(ctx context.Context, root *rootCommand) error {

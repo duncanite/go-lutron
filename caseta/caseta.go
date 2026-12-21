@@ -28,9 +28,10 @@ import (
 var (
 	// ErrCredentials: the credentials are no credentials, the bridge does
 	// not take them, or they do not take the bridge: the certificate
-	// pairing gave is not one this bridge signed, or the bridge's own
-	// does not chain to the root pairing gave. Trying again with the same
-	// credentials ends the same way; pairing again makes new ones.
+	// pairing gave is not one this bridge signed or has ended, or the
+	// bridge's own does not chain to the root pairing gave. Trying again
+	// with the same credentials ends the same way; pairing again makes
+	// new ones.
 	//
 	// The bridge's refusal is known by its saying so. One that hangs up
 	// on a client without a word is an ErrLost, and so is one whose word
@@ -229,7 +230,7 @@ type Bridge struct {
 // gave, and reads who it is; address may carry a port, and takes LEAP's
 // when it does not. It returns when the bridge has let the client in.
 func Open(ctx context.Context, address string, credentials *leap.Credentials) (*Bridge, error) {
-	config, err := leap.TLSConfig(credentials)
+	dialer, err := leap.Dialer(credentials)
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +240,7 @@ func Open(ctx context.Context, address string, credentials *leap.Credentials) (*
 		address = net.JoinHostPort(strings.Trim(address, "[]"), leap.Port)
 	}
 
-	conn, err := leap.Dial(ctx, address, config)
+	conn, err := leap.Dial(ctx, address, dialer)
 	if err != nil {
 		return nil, mismatch(err)
 	}

@@ -3,9 +3,16 @@ package leap_test
 import (
 	"bufio"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
+	"math/big"
 	"net"
 	"strings"
 	"sync"
@@ -23,12 +30,12 @@ const wait = 30 * time.Second
 func dial(t *testing.T, bridge *leaptest.Bridge, credentials *leap.Credentials) *leap.Conn {
 	t.Helper()
 
-	config, err := leap.TLSConfig(credentials)
+	dialer, err := leap.Dialer(credentials)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	conn, err := leap.Dial(t.Context(), bridge.Addr(), config)
+	conn, err := leap.Dial(t.Context(), bridge.Addr(), dialer)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +54,7 @@ func TestPairing(t *testing.T) {
 	t.Cleanup(bridge.Close)
 
 	pairing := func(ctx context.Context, ready func()) (*leap.Credentials, error) {
-		conn, err := (&tls.Dialer{Config: bridge.Bootstrap()}).DialContext(ctx, "tcp", bridge.PairingAddr())
+		conn, err := bridge.Bootstrap().DialContext(ctx, "tcp", bridge.PairingAddr())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -71,7 +78,7 @@ func TestPairing(t *testing.T) {
 	t.Cleanup(garbling.Close)
 	garbling.Garble()
 
-	raw, err := (&tls.Dialer{Config: garbling.Bootstrap()}).DialContext(t.Context(), "tcp", garbling.PairingAddr())
+	raw, err := garbling.Bootstrap().DialContext(t.Context(), "tcp", garbling.PairingAddr())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,14 +122,14 @@ func TestTheBridgeIsVerified(t *testing.T) {
 	other := leaptest.New()
 	t.Cleanup(other.Close)
 
-	config, err := leap.TLSConfig(other.Credentials())
+	dialer, err := leap.Dialer(other.Credentials())
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// The handshake may complete on our side before the bridge refuses
 	// our certificate, so a request is what has to fail.
-	conn, err := leap.Dial(t.Context(), bridge.Addr(), config)
+	conn, err := leap.Dial(t.Context(), bridge.Addr(), dialer)
 	if err == nil {
 		_, err = conn.Request(t.Context(), leap.Read, leaptest.PingURL, nil)
 		_ = conn.Close()
@@ -139,14 +146,14 @@ func TestTheBridgeIsVerified(t *testing.T) {
 	mixed := bridge.Credentials()
 	mixed.Root = []byte("not a certificate")
 
-	if _, err = leap.TLSConfig(mixed); !errors.Is(err, leap.ErrCredentials) {
+	if _, err = leap.Dialer(mixed); !errors.Is(err, leap.ErrCredentials) {
 		t.Fatalf("a root that is not PEM: %v", err)
 	}
 
 	mixed = bridge.Credentials()
 	mixed.Key = other.Credentials().Key
 
-	if _, err = leap.TLSConfig(mixed); !errors.Is(err, leap.ErrCredentials) {
+	if _, err = leap.Dialer(mixed); !errors.Is(err, leap.ErrCredentials) {
 		t.Fatalf("a key that is not the certificate's: %v", err)
 	}
 }
@@ -661,12 +668,12 @@ func TestAClientIsNotTheBridge(t *testing.T) {
 		}
 	}()
 
-	config, err := leap.TLSConfig(bridge.Credentials())
+	dialer, err := leap.Dialer(bridge.Credentials())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	conn, err := leap.Dial(t.Context(), listener.Addr().String(), config)
+	conn, err := leap.Dial(t.Context(), listener.Addr().String(), dialer)
 	if err == nil {
 		_ = conn.Close()
 
@@ -680,7 +687,7 @@ func TestAClientIsNotTheBridge(t *testing.T) {
 
 // TestTheCasetaIdentity: the embedded key and certificate are a pair,
 // and the certificate verifies to the embedded root for a server's use
-// under TLSConfig, as a pairing port's has to.
+// under Dialer, as a pairing port's has to.
 func TestTheCasetaIdentity(t *testing.T) {
 	t.Parallel()
 
@@ -712,12 +719,12 @@ func TestTheCasetaIdentity(t *testing.T) {
 		_ = conn.Close()
 	}()
 
-	config, err := leap.TLSConfig(app)
+	dialer, err := leap.Dialer(app)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	conn, err := (&tls.Dialer{Config: config}).DialContext(t.Context(), "tcp", listener.Addr().String())
+	conn, err := dialer.DialContext(t.Context(), "tcp", listener.Addr().String())
 	if err != nil {
 		t.Fatalf("a certificate of the Caseta pairing root, served: %v", err)
 	}
@@ -729,7 +736,119 @@ func TestTheCasetaIdentity(t *testing.T) {
 	app.Certificate[0] ^= 0xff
 	app.Root[0] ^= 0xff
 
-	if _, err = leap.TLSConfig(leap.CasetaApp()); err != nil {
+	if _, err = leap.Dialer(leap.CasetaApp()); err != nil {
 		t.Fatalf("the identity after a caller changed its copy: %v", err)
 	}
+}
+
+// TestACertificateThatEnded: credentials whose certificate has ended are
+// ErrCredentials at the dial, which pairing again cures and trying again
+// does not, whatever the bridge would have made of them.
+func TestACertificateThatEnded(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+
+	rootKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	root := &x509.Certificate{
+		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "a bridge's root"},
+		NotBefore: now.Add(-48 * time.Hour), NotAfter: now.Add(time.Hour),
+		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign,
+	}
+
+	rootDER, err := x509.CreateCertificate(rand.Reader, root, root, &rootKey.PublicKey, rootKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A certificate of that root and its key, as PEM.
+	issue := func(serial int64, usage x509.ExtKeyUsage, end time.Time) (certificate, key []byte) {
+		t.Helper()
+
+		own, issueErr := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if issueErr != nil {
+			t.Fatal(issueErr)
+		}
+
+		der, issueErr := x509.CreateCertificate(rand.Reader, &x509.Certificate{
+			SerialNumber: big.NewInt(serial), Subject: pkix.Name{CommonName: "issued"},
+			NotBefore: now.Add(-24 * time.Hour), NotAfter: end,
+			KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{usage},
+		}, root, &own.PublicKey, rootKey)
+		if issueErr != nil {
+			t.Fatal(issueErr)
+		}
+
+		ownDER, issueErr := x509.MarshalECPrivateKey(own)
+		if issueErr != nil {
+			t.Fatal(issueErr)
+		}
+
+		return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}),
+			pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: ownDER})
+	}
+
+	served, err := tls.X509KeyPair(issue(2, x509.ExtKeyUsageServerAuth, now.Add(time.Hour)))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A bridge that asks for a certificate and takes whichever it is
+	// shown: the refusal is not its own.
+	listener, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
+		MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{served}, ClientAuth: tls.RequireAnyClientCert,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = listener.Close() })
+
+	go func() {
+		for {
+			conn, acceptErr := listener.Accept()
+			if acceptErr != nil {
+				return
+			}
+
+			_, _ = conn.Read(make([]byte, 1))
+			_ = conn.Close()
+		}
+	}()
+
+	credentials := &leap.Credentials{Root: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: rootDER})}
+	credentials.Certificate, credentials.Key = issue(3, x509.ExtKeyUsageClientAuth, now.Add(-time.Hour))
+
+	dialer, err := leap.Dialer(credentials)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	conn, err := leap.Dial(t.Context(), listener.Addr().String(), dialer)
+	if err == nil {
+		_ = conn.Close()
+
+		t.Fatal("a certificate that ended an hour ago connected")
+	}
+
+	if !errors.Is(err, leap.ErrCredentials) {
+		t.Fatalf("a dial under a certificate that ended: %v, want ErrCredentials", err)
+	}
+
+	// The same bridge takes one that has not.
+	credentials.Certificate, credentials.Key = issue(4, x509.ExtKeyUsageClientAuth, now.Add(time.Hour))
+
+	if dialer, err = leap.Dialer(credentials); err != nil {
+		t.Fatal(err)
+	}
+
+	if conn, err = leap.Dial(t.Context(), listener.Addr().String(), dialer); err != nil {
+		t.Fatalf("a dial under a certificate that has not ended: %v", err)
+	}
+
+	_ = conn.Close()
 }

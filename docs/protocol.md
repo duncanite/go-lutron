@@ -251,7 +251,7 @@ On 2026-11-15, the same bridge, reached by its mDNS name in place of its address
   devices.
 
 So a bridge chooses its certificate by the server name it is asked for, and a client
-sends none: `leap.DialTLS` makes the connection that way whatever the host is written as.
+sends none: `leap.Dialer` makes a dialer that connects that way, whatever the host is written as.
 Whether the pairing port does the same was not tried; it is dialled the same way.
 
 On 2026-11-22, the same bridge, with no address given to the command:

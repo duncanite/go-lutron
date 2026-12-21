@@ -1,10 +1,11 @@
 package leaptest_test
 
 import (
-	"crypto/tls"
 	"strings"
 	"testing"
 	"time"
+
+	"go.farcloser.world/xhttp"
 
 	"github.com/duncanite/go-lutron/leap"
 	"github.com/duncanite/go-lutron/leap/leaptest"
@@ -19,7 +20,7 @@ func TestARefusalIsRead(t *testing.T) {
 	bridge := leaptest.New()
 	t.Cleanup(bridge.Close)
 
-	config, err := leap.TLSConfig(bridge.Credentials())
+	dialer, err := leap.Dialer(bridge.Credentials())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,14 +29,14 @@ func TestARefusalIsRead(t *testing.T) {
 
 	// Under TLS 1.3 the client's handshake is over before the bridge has
 	// judged its certificate.
-	conn, err := (&tls.Dialer{Config: config}).DialContext(t.Context(), "tcp", bridge.Addr())
+	conn, err := dialer.DialContext(t.Context(), "tcp", bridge.Addr())
 	if err != nil {
 		t.Fatalf("the handshake of a client the bridge forgot: %v", err)
 	}
 
 	t.Cleanup(func() { _ = conn.Close() })
 
-	secured, ok := conn.(*tls.Conn)
+	secured, ok := conn.(*xhttp.Conn)
 	if !ok {
 		t.Fatalf("the dialer gave a %T", conn)
 	}
