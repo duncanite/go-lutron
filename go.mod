@@ -7,7 +7,7 @@ require (
 	github.com/mycophonic/primordium v0.15.2-0.20261223221659-f3142df7d889
 	go.farcloser.world/filesystem v0.0.0-20261223080325-26492b042f76
 	go.farcloser.world/mdns v0.0.0-20261223202003-428584a7138d
-	go.farcloser.world/xhttp v0.0.0-20261223013743-af09ead96bf5
+	go.farcloser.world/xhttp v0.1.0
 	go.farcloser.world/xos v1.0.0-rc.2
 	golang.org/x/sys v0.51.0
 )
