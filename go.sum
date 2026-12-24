@@ -34,12 +34,12 @@ go.farcloser.world/filesystem v0.0.0-20261223080325-26492b042f76 h1:4HKeppZxtYLA
 go.farcloser.world/filesystem v0.0.0-20261223080325-26492b042f76/go.mod h1:Vp0aB3SmkdVXyOQlYTw4wL7lPsYlUdpjm3peXaYUPD8=
 go.farcloser.world/integrity v0.0.0-20261221013456-0a39156ab8e9 h1:K9XoT9YQyCVlVmuUIn5QHKE+XQWyfqSBDwj32De7UuA=
 go.farcloser.world/integrity v0.0.0-20261221013456-0a39156ab8e9/go.mod h1:uI0z0XgMsTEl9lbUcPwwaLPPWNFXcwIdEkFvgYM9gZc=
-go.farcloser.world/mdns v0.0.0-20261221050207-3e6b8accb2d1 h1:PS4JVqbr+DsrSY7mBXDMUt7rN9rADjMa12k38w3WgIk=
-go.farcloser.world/mdns v0.0.0-20261221050207-3e6b8accb2d1/go.mod h1:pMlv6fSbusUWKoHIdSYmFJ2W4djzO8+ch6jCvVfgG1Q=
+go.farcloser.world/mdns v0.0.0-20261223202003-428584a7138d h1:qFCcPllp14Gu1fRmm+Qb4ACVMfuqKUYIYKSBzuSdOcc=
+go.farcloser.world/mdns v0.0.0-20261223202003-428584a7138d/go.mod h1:GVK2Ld3MBO+WJQb43UySB3lmqqVqm5C00Pfn2UnfX9A=
 go.farcloser.world/xhttp v0.0.0-20261223013743-af09ead96bf5 h1:6CUQx75gsuw8oMq4MYSFaClc6HRP2Ugw++eE6SVIRuI=
 go.farcloser.world/xhttp v0.0.0-20261223013743-af09ead96bf5/go.mod h1:b0IIgQsL8bq0nyHIsTdBggt1Zfie4cf700XwB2/lcDk=
-go.farcloser.world/xos v1.0.0-rc.1.0.20261221044438-49066e2b8be1 h1:a1f3ZV8OHUoJprGRBmWivZmRZwd7KkufeFE/xhxvSwA=
-go.farcloser.world/xos v1.0.0-rc.1.0.20261221044438-49066e2b8be1/go.mod h1:CH9tTFShDzeq7K91bYqsfW48+ntwInBbFcEJuBPWyBI=
+go.farcloser.world/xos v1.0.0-rc.2 h1:T7Aa15RDY/Xvq/EtShlsNXtr/8AuDCV4WvRSBJVvyMM=
+go.farcloser.world/xos v1.0.0-rc.2/go.mod h1:CH9tTFShDzeq7K91bYqsfW48+ntwInBbFcEJuBPWyBI=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=
 go.uber.org/goleak v1.3.0/go.mod h1:CoHD4mav9JJNrW/WLlf7HGZPjdw8EucARQHekz1X6bE=
 golang.org/x/crypto v0.62.0 h1:fnfBGeDTM7ALeYoo88VbAksoKfWscObCOiUvImAbwZo=
