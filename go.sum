@@ -36,8 +36,8 @@ go.farcloser.world/integrity v0.0.0-20261223204445-39b8f0db8fb6 h1:bjm5BN4XHIWLu
 go.farcloser.world/integrity v0.0.0-20261223204445-39b8f0db8fb6/go.mod h1:hwY1PRCdATliXg5VZcOhWAGMKYuhLF/EReWL4K0FTuE=
 go.farcloser.world/mdns v0.0.0-20261223202003-428584a7138d h1:qFCcPllp14Gu1fRmm+Qb4ACVMfuqKUYIYKSBzuSdOcc=
 go.farcloser.world/mdns v0.0.0-20261223202003-428584a7138d/go.mod h1:GVK2Ld3MBO+WJQb43UySB3lmqqVqm5C00Pfn2UnfX9A=
-go.farcloser.world/xhttp v0.0.0-20261223013743-af09ead96bf5 h1:6CUQx75gsuw8oMq4MYSFaClc6HRP2Ugw++eE6SVIRuI=
-go.farcloser.world/xhttp v0.0.0-20261223013743-af09ead96bf5/go.mod h1:b0IIgQsL8bq0nyHIsTdBggt1Zfie4cf700XwB2/lcDk=
+go.farcloser.world/xhttp v0.1.0 h1:qEFRFbk/RVsUBxi0oXsLgl8DazWQH0wdnuF8LWjQdRE=
+go.farcloser.world/xhttp v0.1.0/go.mod h1:b0IIgQsL8bq0nyHIsTdBggt1Zfie4cf700XwB2/lcDk=
 go.farcloser.world/xos v1.0.0-rc.2 h1:T7Aa15RDY/Xvq/EtShlsNXtr/8AuDCV4WvRSBJVvyMM=
 go.farcloser.world/xos v1.0.0-rc.2/go.mod h1:CH9tTFShDzeq7K91bYqsfW48+ntwInBbFcEJuBPWyBI=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=
