@@ -3,9 +3,8 @@
 package cli_test
 
 import (
+	"os"
 	"testing"
-
-	"go.farcloser.world/xos"
 )
 
 // ownerOnly fails the test unless the file is readable by its owner
@@ -13,7 +12,7 @@ import (
 func ownerOnly(t *testing.T, path string) {
 	t.Helper()
 
-	info, err := xos.Stat(path)
+	info, err := os.Stat(path)
 	if err != nil {
 		t.Fatal(err)
 	}
