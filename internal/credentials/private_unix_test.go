@@ -3,10 +3,9 @@
 package credentials_test
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
-
-	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-lutron/internal/credentials"
 )
@@ -28,7 +27,7 @@ func TestReserveMakesWhatIsItsOwnersAlone(t *testing.T) {
 	defer reserved.Discard()
 
 	for _, path := range []string{onTheWay, dir} {
-		info, err := xos.Stat(path)
+		info, err := os.Stat(path)
 		if err != nil {
 			t.Fatal(err)
 		}

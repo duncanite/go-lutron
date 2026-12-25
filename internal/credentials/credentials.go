@@ -64,7 +64,7 @@ func Load(dir string) (*leap.Credentials, error) {
 // three files.
 func Present(dir string) error {
 	for _, name := range []string{KeyFile, CertificateFile, RootFile} {
-		if _, err := xos.Stat(filepath.Join(dir, name)); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
 			return fmt.Errorf("%w: %s", ErrExists, filepath.Join(dir, name))
 		}
 	}
