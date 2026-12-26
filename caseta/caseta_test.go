@@ -875,8 +875,12 @@ func TestWhoTheBridgeIs(t *testing.T) {
 
 	// A new stand-in says who it is by itself.
 	theirs, err := caseta.Open(t.Context(), other.Addr(), other.Credentials())
-	if err != nil || theirs.ID() != caseta.ID(strconv.Itoa(leaptest.Serial)) {
-		t.Fatalf("Open of another bridge = %v, ID %q", err, theirs.ID())
+	if err != nil {
+		t.Fatalf("Open of another bridge: %v", err)
+	}
+
+	if theirs.ID() != caseta.ID(strconv.Itoa(leaptest.Serial)) {
+		t.Fatalf("Open of another bridge has ID %q", theirs.ID())
 	}
 
 	_ = theirs.Close()
